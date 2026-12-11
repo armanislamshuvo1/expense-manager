@@ -136,8 +136,8 @@ export const convertRowsToPayload = (rows, accountsFromSheet = []) => {
   const incomeIdx = findColIndex(['income', 'deposit', 'credit']);
   const expenseIdx = findColIndex(['expense', 'withdrawal', 'debit']);
   const currIdx = findColIndex(['currency', 'curr']);
-  const accIdx = findColIndex(['account', 'wallet', 'bank', 'fromaccount', 'srcaccount']);
   const toAccIdx = findColIndex(['toaccount', 'destaccount', 'targetaccount', 'destinationaccount', 'transferto']);
+  const accIdx = findColIndex(['account', 'wallet', 'bank', 'fromaccount', 'srcaccount'], toAccIdx >= 0 ? [toAccIdx] : []);
   const catIdx = findColIndex(['category', 'cat']);
   const subCatIdx = findColIndex(['subcategory', 'subcat']);
   const descIdx = findColIndex(['description', 'desc', 'detail']);
@@ -270,7 +270,7 @@ export const convertRowsToPayload = (rows, accountsFromSheet = []) => {
       const tStr = String(row[typeIdx]).toUpperCase();
       if (tStr.includes('INC') || tStr.includes('DEPOSIT') || tStr.includes('IN')) {
         type = 'INCOME';
-      } else if (tStr.includes('TR') || tStr.includes('TRANSFER')) {
+      } else if (tStr === 'TR' || tStr.includes('TRANSFER') || tStr.includes('XFER') || tStr.startsWith('TRANSF')) {
         type = 'TRANSFER';
       } else {
         type = 'EXPENSE';
@@ -639,11 +639,13 @@ export const parseBackupFile = async (fileBuffer, originalFilename = '') => {
   return null;
 };
 
-// Helper: Remove emojis and unicode symbols from text for clean exports (PDF, CSV, XLSX)
+// Helper: Remove emojis and emoji ZWJ sequences from text for clean exports (PDF, CSV, XLSX)
+// Preserves \u200D (ZWJ) in non-emoji text so Indic/Arabic ligatures remain intact.
 export const stripEmojis = (str) => {
   if (!str || typeof str !== 'string') return '';
   return str
-    .replace(/\p{Extended_Pictographic}|\p{Emoji_Presentation}|[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{1F1E6}-\u{1F1FF}\u{200D}\u{FE0F}]/gu, '')
+    .replace(/(?:[\p{Extended_Pictographic}\p{Emoji_Presentation}\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{1F1E6}-\u{1F1FF}]\u{FE0F}?\u{20E3}?)(?:\u{200D}[\p{Extended_Pictographic}\p{Emoji_Presentation}\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F600}-\u{1F64F}\u{1F680}-\u{1F6FF}\u{1F1E6}-\u{1F1FF}]\u{FE0F}?\u{20E3}?)*/gu, '')
+    .replace(/\u{FE0F}/gu, '')
     .replace(/\s+/g, ' ')
     .trim();
 };

@@ -13,6 +13,7 @@ import {
   parseBackupFile,
   stripEmojis
 } from '../services/exportImportService.js';
+import { initPdfUnicodeSupport, FONT_NAMES } from '../utils/pdfUnicodeHelper.js';
 
 // --- EXPORT CONTROLLER ---
 export const exportData = async (req, res, next) => {
@@ -169,6 +170,7 @@ export const exportData = async (req, res, next) => {
         { header: 'Amount', key: 'amount', width: 15 },
         { header: 'Currency', key: 'currency', width: 12 },
         { header: 'Account', key: 'account', width: 20 },
+        { header: 'Destination Account', key: 'toAccount', width: 20 },
         { header: 'Category', key: 'category', width: 20 },
         { header: 'Description', key: 'description', width: 30 }
       ];
@@ -180,6 +182,7 @@ export const exportData = async (req, res, next) => {
           amount: t.amount || 0,
           currency: t.currency || user.baseCurrency || 'USD',
           account: t.accountId ? (accountMap[t.accountId.toString()] || 'Unknown') : 'Unknown',
+          toAccount: t.toAccountId ? (accountMap[t.toAccountId.toString()] || '') : '',
           category: t.categoryId ? (categoryMap[t.categoryId.toString()] || 'N/A') : 'N/A',
           description: stripEmojis(t.description || t.note || '')
         });
@@ -194,15 +197,16 @@ export const exportData = async (req, res, next) => {
     // --- PDF REPORT EXPORT ---
     if (format === 'pdf') {
       const doc = new PDFDocument({ margin: 30, size: 'A4' });
+      initPdfUnicodeSupport(doc);
       const chunks = [];
       doc.on('data', chunk => chunks.push(chunk));
 
       const baseCurr = user.baseCurrency || 'USD';
 
       // Title & Header
-      doc.fontSize(22).fillColor('#4F46E5').text('NexusWealth - Financial Summary', { align: 'center' });
+      doc.font(FONT_NAMES.LATIN_BOLD).fontSize(22).fillColor('#4F46E5').text('NexusWealth - Financial Summary', { align: 'center' });
       doc.moveDown(0.5);
-      doc.fontSize(10).fillColor('#6B7280').text(`Period: ${startDate || 'Beginning'} to ${endDate || 'Present'} | Currency: ${baseCurr}`, { align: 'center' });
+      doc.font(FONT_NAMES.LATIN).fontSize(10).fillColor('#6B7280').text(`Period: ${startDate || 'Beginning'} to ${endDate || 'Present'} | Currency: ${baseCurr}`, { align: 'center' });
       doc.moveDown(1.5);
 
       // Income/Expense/Savings Metrics
@@ -215,18 +219,18 @@ export const exportData = async (req, res, next) => {
       doc.rect(30, boxY, 535, 55).fill('#F3F4F6');
 
       // Metric 1: Total Income
-      doc.fillColor('#4B5563').fontSize(9).font('Helvetica-Bold').text('TOTAL INCOME', 45, boxY + 12);
-      doc.fillColor('#10B981').fontSize(11).font('Helvetica-Bold').text(`${baseCurr} ${totalIncome.toFixed(2)}`, 45, boxY + 28);
+      doc.fillColor('#4B5563').fontSize(9).font(FONT_NAMES.LATIN_BOLD).text('TOTAL INCOME', 45, boxY + 12);
+      doc.fillColor('#10B981').fontSize(11).font(FONT_NAMES.LATIN_BOLD).text(`${baseCurr} ${totalIncome.toFixed(2)}`, 45, boxY + 28);
 
       // Metric 2: Total Expenses
-      doc.fillColor('#4B5563').fontSize(9).font('Helvetica-Bold').text('TOTAL EXPENSES', 220, boxY + 12);
-      doc.fillColor('#EF4444').fontSize(11).font('Helvetica-Bold').text(`${baseCurr} ${totalExpense.toFixed(2)}`, 220, boxY + 28);
+      doc.fillColor('#4B5563').fontSize(9).font(FONT_NAMES.LATIN_BOLD).text('TOTAL EXPENSES', 220, boxY + 12);
+      doc.fillColor('#EF4444').fontSize(11).font(FONT_NAMES.LATIN_BOLD).text(`${baseCurr} ${totalExpense.toFixed(2)}`, 220, boxY + 28);
 
       // Metric 3: Net Savings
-      doc.fillColor('#4B5563').fontSize(9).font('Helvetica-Bold').text('NET SAVINGS', 390, boxY + 12);
-      doc.fillColor('#4F46E5').fontSize(11).font('Helvetica-Bold').text(`${baseCurr} ${netSavings.toFixed(2)} (${savingsRate}%)`, 390, boxY + 28);
+      doc.fillColor('#4B5563').fontSize(9).font(FONT_NAMES.LATIN_BOLD).text('NET SAVINGS', 390, boxY + 12);
+      doc.fillColor('#4F46E5').fontSize(11).font(FONT_NAMES.LATIN_BOLD).text(`${baseCurr} ${netSavings.toFixed(2)} (${savingsRate}%)`, 390, boxY + 28);
       
-      doc.font('Helvetica');
+      doc.font(FONT_NAMES.LATIN);
       doc.y = boxY + 70;
 
       // Top Expense Categories
@@ -238,23 +242,23 @@ export const exportData = async (req, res, next) => {
 
       const topCategories = Object.entries(catTotals).sort((a, b) => b[1] - a[1]).slice(0, 5);
       const catHeaderY = doc.y;
-      doc.fillColor('#1F2937').fontSize(14).font('Helvetica-Bold').text('Top Expense Breakdown', 30, catHeaderY);
+      doc.fillColor('#1F2937').fontSize(14).font(FONT_NAMES.LATIN_BOLD).text('Top Expense Breakdown', 30, catHeaderY);
       let yPos = catHeaderY + 20;
 
       if (topCategories.length === 0) {
-        doc.fontSize(10).font('Helvetica').fillColor('#6B7280').text('No expense records in selected period.', 40, yPos);
+        doc.fontSize(10).font(FONT_NAMES.LATIN).fillColor('#6B7280').text('No expense records in selected period.', 40, yPos);
         yPos += 20;
       } else {
         topCategories.forEach(([catName, amount]) => {
           const pct = totalExpense > 0 ? ((amount / totalExpense) * 100).toFixed(1) : '0';
-          doc.fontSize(10).font('Helvetica').fillColor('#374151').text(`${catName}: ${baseCurr} ${amount.toFixed(2)} (${pct}%)`, 40, yPos);
+          doc.fontSize(10).font(FONT_NAMES.LATIN).fillColor('#374151').text(`${catName}: ${baseCurr} ${amount.toFixed(2)} (${pct}%)`, 40, yPos);
           yPos += 16;
         });
       }
 
       doc.y = yPos + 15;
       const txHeaderY = doc.y;
-      doc.fillColor('#1F2937').fontSize(14).font('Helvetica-Bold').text('Recent Transactions', 30, txHeaderY);
+      doc.fillColor('#1F2937').fontSize(14).font(FONT_NAMES.LATIN_BOLD).text('Recent Transactions', 30, txHeaderY);
       doc.y = txHeaderY + 20;
 
       const tableRows = transactions.slice(0, 30).map(t => [
@@ -279,8 +283,8 @@ export const exportData = async (req, res, next) => {
       };
       
       await doc.table(tableData, {
-        prepareHeader: () => doc.font('Helvetica-Bold').fontSize(9),
-        prepareRow: (row, i) => doc.font('Helvetica').fontSize(8)
+        prepareHeader: () => doc.font(FONT_NAMES.LATIN_BOLD).fontSize(9),
+        prepareRow: (row, i) => doc.font(FONT_NAMES.LATIN).fontSize(8)
       });
 
       doc.end();
@@ -569,28 +573,35 @@ export const commitImportData = async (req, res, next) => {
       const mappedAccId = accountIdMap[tx.accountRef] || defaultAcc._id;
       const mappedToAccId = tx.toAccountRef ? (accountIdMap[tx.toAccountRef] || null) : null;
       const mappedCatId = tx.categoryRef ? (categoryIdMap[tx.categoryRef] || defaultCat._id) : defaultCat._id;
+      const effectiveType = (tx.type === 'TRANSFER' && !mappedToAccId) ? 'EXPENSE' : tx.type;
 
       if (userChoice === 'REPLACE') {
         const existingId = existingTxByClientTxId.get(tx.clientTxId);
         if (existingId) {
           const convertedAmt = tx.convertedAmount !== undefined ? tx.convertedAmount : (tx.shouldConvert === false ? tx.amount : Number((tx.amount * (tx.exchangeRate || 1.0)).toFixed(2)));
-          const toAmt = tx.toAmount !== undefined ? tx.toAmount : (tx.type === 'TRANSFER' ? Number((tx.amount * (tx.exchangeRate || 1.0)).toFixed(2)) : undefined);
+          const toAmt = tx.toAmount !== undefined ? tx.toAmount : (effectiveType === 'TRANSFER' ? Number((tx.amount * (tx.exchangeRate || 1.0)).toFixed(2)) : undefined);
+          const updateFields = {
+            amount: tx.amount,
+            currency: tx.currency || 'MYR',
+            exchangeRate: tx.exchangeRate || 1.0,
+            convertedAmount: convertedAmt,
+            toAmount: effectiveType === 'TRANSFER' ? toAmt : undefined,
+            toCurrency: effectiveType === 'TRANSFER' ? tx.toCurrency : undefined,
+            type: effectiveType,
+            date: tx.date,
+            description: tx.description || tx.note
+          };
+          if (effectiveType === 'TRANSFER') {
+            updateFields.toAccountId = mappedToAccId;
+          } else {
+            updateFields.categoryId = mappedCatId;
+          }
           bulkUpdates.push({
             updateOne: {
               filter: { _id: existingId },
-              update: {
-                $set: {
-                  amount: tx.amount,
-                  currency: tx.currency || 'MYR',
-                  exchangeRate: tx.exchangeRate || 1.0,
-                  convertedAmount: convertedAmt,
-                  toAmount: toAmt,
-                  toCurrency: tx.toCurrency,
-                  type: tx.type,
-                  date: tx.date,
-                  description: tx.description || tx.note
-                }
-              }
+              update: effectiveType === 'TRANSFER'
+                ? { $set: updateFields, $unset: { categoryId: 1 } }
+                : { $set: updateFields, $unset: { toAccountId: 1 } }
             }
           });
           replacedCount++;
@@ -600,20 +611,20 @@ export const commitImportData = async (req, res, next) => {
 
       // New or DUPLICATE insert
       const convertedAmt = tx.convertedAmount !== undefined ? tx.convertedAmount : (tx.shouldConvert === false ? tx.amount : Number((tx.amount * (tx.exchangeRate || 1.0)).toFixed(2)));
-      const toAmt = tx.toAmount !== undefined ? tx.toAmount : (tx.type === 'TRANSFER' ? Number((tx.amount * (tx.exchangeRate || 1.0)).toFixed(2)) : undefined);
+      const toAmt = tx.toAmount !== undefined ? tx.toAmount : (effectiveType === 'TRANSFER' ? Number((tx.amount * (tx.exchangeRate || 1.0)).toFixed(2)) : undefined);
 
       bulkInserts.push({
         userId,
         accountId: mappedAccId,
-        toAccountId: tx.type === 'TRANSFER' ? mappedToAccId : undefined,
-        categoryId: tx.type !== 'TRANSFER' ? mappedCatId : undefined,
-        type: tx.type,
+        toAccountId: effectiveType === 'TRANSFER' ? mappedToAccId : undefined,
+        categoryId: effectiveType !== 'TRANSFER' ? mappedCatId : undefined,
+        type: effectiveType,
         amount: tx.amount,
         currency: tx.currency || 'MYR',
         exchangeRate: tx.exchangeRate || 1.0,
         convertedAmount: convertedAmt,
-        toAmount: toAmt,
-        toCurrency: tx.toCurrency,
+        toAmount: effectiveType === 'TRANSFER' ? toAmt : undefined,
+        toCurrency: effectiveType === 'TRANSFER' ? tx.toCurrency : undefined,
         date: tx.date || new Date(),
         description: tx.description || tx.note,
         clientTxId: userChoice === 'DUPLICATE' ? `${tx.clientTxId}_dup_${Date.now()}` : (tx.clientTxId || `import_${Date.now()}_${Math.random().toString(36).substring(7)}`)

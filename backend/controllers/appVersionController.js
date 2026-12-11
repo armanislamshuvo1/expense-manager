@@ -35,11 +35,11 @@ export const getLatestAppVersion = async (req, res) => {
       return res.status(200).json({
         success: true,
         data: {
-          versionName: '3.1.3',
+          versionName: '3.1.5',
           buildNumber: 1,
-          tag: 'v3.1.3',
+          tag: 'v3.1.5',
           downloadUrl: 'https://github.com/armanislamshuvo1/expense-manager/releases/latest/download/NexusWealth.apk',
-          releaseNotes: 'Streamlined transaction modal and settings layout.',
+          releaseNotes: 'Multilingual Unicode support for PDF, CSV, and Excel exports.',
           publishedAt: new Date().toISOString()
         },
         source: 'fallback'
@@ -92,11 +92,11 @@ export const getLatestAppVersion = async (req, res) => {
     return res.status(200).json({
       success: true,
       data: {
-        versionName: '3.1.2',
+        versionName: '3.1.5',
         buildNumber: 1,
-        tag: 'v3.1.2',
+        tag: 'v3.1.5',
         downloadUrl: 'https://github.com/armanislamshuvo1/expense-manager/releases/latest/download/NexusWealth.apk',
-        releaseNotes: 'Timezone-aware execution for recurring transactions matching user local time.',
+        releaseNotes: 'Multilingual Unicode support for PDF, CSV, and Excel exports.',
         publishedAt: new Date().toISOString()
       },
       source: 'fallback'

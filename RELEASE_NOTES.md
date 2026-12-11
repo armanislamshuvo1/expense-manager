@@ -1,5 +1,16 @@
 # NexusWealth Release Notes
 
+## [v3.1.5]
+- **Reliable Transfer Imports**: Fixed an import error where transfer transactions without a destination account could fail to save, and included the Destination Account column in Excel exports for seamless round-trip backup and restore.
+
+---
+
+## [v3.1.4]
+- **Multilingual Export Support**: Fixed non-English text rendering in exported PDF reports so Bengali, Arabic, Hindi, Chinese, Japanese, Korean, Cyrillic, and accented characters display clearly without garbled symbols.
+- **Improved Ligature & Script Preservation**: Enhanced text cleanup during PDF, CSV, and Excel exports to strip emojis while keeping non-English script ligatures intact.
+
+---
+
 ## [v3.1.3]
 - **Streamlined Transaction Entry**: Simplified the transaction creation modal by removing the repeat setting tab, keeping manual expense and income logging clean and clutter-free (recurring transactions continue to be managed seamlessly from Settings).
 - **Clean Settings & Security Layout**: Removed the duplicate admin button at the bottom of the Settings screen, providing a single consolidated Admin Portal card for administrators.
